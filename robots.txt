@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://masoudmasoudi360.github.io/sitemap.xml
