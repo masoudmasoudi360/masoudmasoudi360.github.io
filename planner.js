@@ -39,8 +39,8 @@ function save(){try{localStorage.setItem(key,JSON.stringify(inputs.map(e=>e.valu
 try{let v=JSON.parse(localStorage.getItem(key));if(v?.length===inputs.length)inputs.forEach((e,i)=>e.value=v[i])}catch{}
 document.addEventListener('input',update);$('save').onclick=save;$('print').onclick=()=>window.print()
 $('csv').onclick=()=>{let a=document.createElement('a'),data=[...csv,["MM360",brand,owner,"Tel: "+tel]].map((r,j)=>r.map((v,k)=>{let s=String(v);if(!j&&k&&/^[\s]*[=+@-]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"'}).join(',')).join('\r\n');a.href=URL.createObjectURL(new Blob(['\ufeff',data],{type:'text/csv;charset=utf-8'}));a.download='MM360-'+tel+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)}
-const owner='سیدمسعود مسعودی',phone='۰۹۱۹۶۶۶۵۳۱۹',idx=['fa','en','ar'].indexOf(lang)
-const tr=s=>s.split('|')[idx],brand=[owner,'Seyed Masoud Masoudi','سيد مسعود مسعودي'][idx],tel='09196665319'
+const owner=document.documentElement.lang==='ar'?'سيد مسعود مسعودي':'مسعود مسعودی',phone='۰۹۱۹۶۶۶۵۳۱۹',idx=['fa','en','ar'].indexOf(lang)
+const tr=s=>s.split('|')[idx],brand=[owner,'Masoud Masoudi','سيد مسعود مسعودي'][idx],tel='09196665319'
 let selected=0,chartData
 function charts(m,paid,days,unit){
  chartData=[m,paid,days,unit]
@@ -59,7 +59,7 @@ function charts(m,paid,days,unit){
  $('visual').querySelectorAll('button').forEach(b=>b.onclick=()=>{selected=+b.dataset.part;charts(...chartData);$('visual').querySelectorAll('button')[selected].focus({preventScroll:true})})
 }
 async function excel(){
- const book=new ExcelJS.Workbook();book.creator=owner
+ const book=new ExcelJS.Workbook();book.creator=brand
  const ws=book.addWorksheet('MM360',{views:[{rightToLeft:lang!=='en',showGridLines:false,state:'frozen',ySplit:8}],pageSetup:{orientation:'landscape',paperSize:9,fitToPage:true,fitToWidth:1,fitToHeight:1}})
  ws.columns=[26,14,13,22,22,22,17,17].map(width=>({width}))
  function style(c,bg,fg,bold=false,size=11){c.font={name:'Tahoma',size,bold,color:{argb:'FF'+fg}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF'+bg}};c.alignment={horizontal:'center',vertical:'middle',wrapText:true}}
@@ -71,7 +71,7 @@ async function excel(){
  ;[2,3,4,6].forEach((j,i)=>{band(5,1+2*i,2+2*i,i===3?t[34]:csv[j][0]);band(6,1+2*i,2+2*i,i===3?m.rows[8].cost:+csv[j][1],'146E70');ws.getCell(6,1+2*i).numFmt=i===2?'0.00"%"':'#,##0.##'})
  ws.addTable({name:'ProjectBudget',ref:'A8',headerRow:true,style:{theme:'TableStyleMedium2',showRowStripes:true},columns:csv[5].map(name=>({name})),rows:csv.slice(6,15).map(row=>row.map((v,k)=>k>=1&&k<=5&&v!==''?Number(v):v))})
  for(let r=8;r<=18;r++){ws.getRow(r).height=30;for(let j=1;j<=8;j++){let c=ws.getCell(r,j);if(r===18)c.value=csv[15][j-1];if(r>=9&&r<=17&&j===6)c.value={formula:'D'+r+'-E'+r,result:+csv[r-3][5]};if(r===18&&j>=2&&j<=6)c.value={formula:'SUM('+c.address[0]+'9:'+c.address[0]+'17)',result:+csv[15][j-1]};style(c,r===8?'2353B8':r===18?'096A69':r%2?'E6F0FF':'F6F9FF',r===8||r===18?'FFFFFF':'152B47',r===8||r===18);if(j>=4&&j<=6&&r>8)c.numFmt='#,##0.00;[Red](#,##0.00);"-"'}}
- band(20,1,8,'MM360   •   '+owner+'   •   '+tel+'   •   masoudmasoudi360.github.io')
+ band(20,1,8,'MM360   •   ' +brand+'   •   '+tel+'   •   masoudmasoudi360.github.io')
  const plan=book.addWorksheet('Timeline',{views:[{showGridLines:false,rightToLeft:lang!=='en'}],pageSetup:{orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:1}})
  plan.columns=[28,17,17,...Array(12).fill(7)].map(width=>({width}))
  plan.mergeCells('A1:O1');plan.getCell('A1').value='MM360   /   '+t[25]+'   •   '+brand+'   •   '+tel;style(plan.getCell('A1'),'122745','FFFFFF',true,15);plan.getRow(1).height=38
