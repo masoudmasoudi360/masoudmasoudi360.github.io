@@ -25,7 +25,7 @@ function update(){
  for(let k of ['total','base','spent','left']){$(k).textContent=num(m[k])+' '+unit;$(k).classList.toggle('minus',m[k]<-.001)}
  $('end').textContent=date(m.end);$('duration').textContent=num(m.elapsed)+' '+t[18]
  $('meter').value=m.total?Math.min(m.spent/m.total,1):Number(m.spent>0)
- charts(m,paid,days,unit)
+ fx(m);charts(m,paid,days,unit)
  csv=[[t[3],$('name').value],[t[9],unit],[t[4],$('area').value],[t[5],$('rate').value],[t[7],$('reserve').value],[t[19],t[20],t[21],t[22],t[23],t[24],t[50],t[51]]]
  m.rows.forEach(({cost,from,to},i)=>{
  show('cost'+i,cost);show('left'+i,roundForView(cost-paid[i]))
@@ -82,4 +82,24 @@ async function excel(){
  return book.xlsx.writeBuffer()
 }
 $('xlsx').onclick=async()=>{try{if(!window.ExcelJS)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js';s.crossOrigin='anonymous';s.integrity='sha384-Pqp51FUN2/qzfxZxBCtF0stpc9ONI6MYZpVqmo8m20SoaQCzf+arZvACkLkirlPz';s.onload=ok;s.onerror=no;document.head.append(s)});if($('results').hidden)return;let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([await excel()],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download='MM360-'+tel+'.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)}catch(e){$('msg').textContent=tr('دریافت اکسل ممکن نشد. اینترنت را بررسی کنید.|Excel unavailable. Check your connection.|تعذر تنزيل ملف إكسل. تحقق من الاتصال.')}}
+let rates,stamp
+const codes=['IRT','IRR','USD'],cc=()=>codes[$('currency').value]||$('currency').value
+$('results').insertAdjacentHTML('afterbegin','<div style="background:#14346d;color:white;padding:18px;border-radius:16px;margin:16px 0"><h3>'+tr('تبدیل بودجه به ارز مقصد|Budget conversion|تحويل الميزانية')+'</h3><label>'+tr('ارز نمایش|Show in|عملة العرض')+' <select id="dest">'+Array.from($('currency').options,(o,i)=>'<option value="'+(codes[i]||o.value)+'">'+o.text+'</option>').join('')+'</select></label> <label>'+tr('نرخ دستی اختیاری برای یک واحد مبدأ|Optional rate per source unit|سعر يدوي اختياري لكل وحدة مصدر')+' <input type="number" step="any" min="0" id="manual"></label><p id="quote"></p><div id="equiv" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px"></div><small>'+tr('نرخ مرجع روزانه، ممکن است با بازار آزاد متفاوت باشد. اکسل به ارز ورودی است.|Daily reference, market rates may differ. Excel uses input currency.|سعر مرجعي يومي قد يختلف عن السوق. ملف إكسل بعملة الإدخال.')+' <a style="color:white;text-decoration:underline" href="https://www.exchangerate-api.com">ExchangeRate-API</a></small></div>')
+$('dest').value=lang==='ar'?'AED':'USD'
+for(let x of ['dest','currency'])$(x).oninput=()=>$('manual').value=''
+function fx(m){
+let a=cc(),b=$('dest').value,rate=x=>x==='IRT'?rates?.IRR/10:rates?.[x],manual=+$('manual').value,k=a===b?1:manual||rate(b)/rate(a)
+$('manual').disabled=a===b
+$('equiv').replaceChildren()
+if(!(k>0&&isFinite(k))){$('quote').textContent=tr('نرخ در دسترس نیست؛ نرخ دستی وارد کنید.|Rate unavailable. Enter a manual rate.|أدخل السعر يدوياً لعدم توفره.');return}
+$('quote').textContent='1 '+a+' = '+Number(k.toPrecision(8))+' '+b+' • '+(a===b?'':manual?tr('دستی|Manual|يدوي'):stamp)
+let fmt=new Intl.NumberFormat(lang,{maximumFractionDigits:3})
+;[m.total,m.base,m.spent,m.left,...m.rows.map(r=>r.cost)].forEach((v,i)=>{let e=document.createElement('div');e.textContent=(i<4?['total','base','spent','left'].map(id=>$(id)?.parentElement.firstChild.textContent)[i]:t[22+i])+' · '+fmt.format(v*k)+' '+b;$('equiv').append(e)})
+}
 update()
+async function refresh(){
+try{let x=JSON.parse(localStorage.getItem('mmfx3')||'null');if(x?.time_next_update_unix*1000>Date.now()){setRates(x);return}}catch{}
+try{let x=await (await fetch('https://open.er-api.com/v6/latest/USD')).json();if(x.rates){setRates(x);try{localStorage.setItem('mmfx3',JSON.stringify(x))}catch{}}}catch{}
+}
+function setRates(x){rates=x.rates;stamp=new Date(x.time_last_update_unix*1000).toLocaleDateString(lang);update()}
+refresh();setInterval(refresh,3600000)
